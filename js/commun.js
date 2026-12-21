@@ -6,10 +6,19 @@ import { firebaseConfig } from "./config.js";
 export { ref, onValue, get, set, update, remove, runTransaction, serverTimestamp };
 export let auth, db;
 let offset = 0;
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
 
 /** Le joueur et l'admin utilisent deux sessions séparées (on peut tester sur un seul ordinateur). */
 export function demarrer(nom) {
-  if (firebaseConfig.apiKey === "A_REMPLACER") {
+  if (firebaseConfig.apiKey === "AIzaSyCzaq4fin2ABQKFEyG5RlqAzVVpKcRKOPA") {
     document.body.innerHTML = '<div class="carte centre"><h2>Configuration manquante</h2><p>Remplissez <b>js/config.js</b> avec votre projet Firebase (voir README).</p></div>';
     throw new Error("Firebase non configuré");
   }
