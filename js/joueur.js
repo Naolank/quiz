@@ -26,6 +26,16 @@ let uid, live = null, joueurs = {}, board = {}, exclu = false, maReponse = null,
 
 const msg = (icone, titre, texte = "") => `<div class="message"><div class="gros">${icone}</div><h2>${esc(titre)}</h2><p>${esc(texte)}</p></div>`;
 
+const liste = rangs => `<ol class="rangs">${rangs.map(j => `<li class="${j.uid === uid ? "moi" : ""}"><span>${j.rang}</span><span>${avatar(j)}${esc(j.name)}</span><b>${j.score} pts</b></li>`).join("")}</ol>`;
+
+// « 🏆 Scores » : le classement passe par-dessus l'écran sans effacer une réponse en cours de saisie.
+function voile(rangs) {
+  let v = document.getElementById("voile-tel");
+  if (!rangs) return v?.remove();
+  if (!v) { v = document.createElement("div"); v.id = "voile-tel"; document.body.append(v); }
+  v.innerHTML = `<h2>🏆 Classement</h2>${liste(rangs)}`;
+}
+
 // On ne reconstruit l'écran que s'il change, pour ne pas effacer ce que le joueur est en train d'écrire.
 function afficher(cle, html, brancher) {
   if (cle === vue) return;
@@ -86,6 +96,7 @@ function inscription() {
 
 function dessiner() {
   if (!uid) return;
+  if (exclu || !joueurs[uid] || !live?.overlay) voile(null);
   if (exclu) return afficher("exclu", msg("🚪", "Tu as été exclu de la partie."));
   const moi = joueurs[uid];
   roue(moi && (!live || live.view === "lobby") ? board.tirage : null, { choix: true });
@@ -93,7 +104,8 @@ function dessiner() {
   const rangs = classement(joueurs, board), r = rangs.find(x => x.uid === uid);
   const barre = `<div class="barre" ${live?.view === "fin" || live?.podium ? "hidden" : ""}><span>${avatar(moi)}${esc(moi.name)}</span><span>${r.score} pts · ${r.rang}${r.rang === 1 ? "er" : "e"}/${rangs.length}</span></div>`;
   const l = live;
-  const base = JSON.stringify([l?.podium, moi.name, r.score, r.rang, rangs.length, l?.view, l?.status, l?.rid, l?.paused, l?.qKey, !!maReponse]);
+  voile(l?.overlay ? rangs : null);
+  const base = JSON.stringify([l?.podium, moi.name, r.score, r.rang, rangs.length, l?.view, l?.status, l?.rid, l?.paused, l?.qKey, !!maReponse, l?.view === "classement" || l?.podium ? rangs.map(j => [j.uid, j.name, j.score]) : 0]);
   const page = (corps, brancher) => afficher(base, barre + corps, brancher);
 
   if (!l || l.view === "lobby") return page(msg("🎉", "Tu es dedans !", "Regarde l'écran principal."));
@@ -103,9 +115,9 @@ function dessiner() {
   if (l.podium) {
     const attente = (l.podium + 6500) - maintenant();
     if (attente > 0) { setTimeout(dessiner, attente + 50); return afficher("suspense" + l.podium, msg("🥁", "Regarde l'écran !")); }
-    return page(msg(r.rang === 1 ? "🏆" : r.rang <= 3 ? "🎖️" : "👏", `${r.rang}${r.rang === 1 ? "er" : "e"} avec ${r.score} pts`));
+    return page(msg(r.rang === 1 ? "🏆" : r.rang <= 3 ? "🎖️" : "👏", `${r.rang}${r.rang === 1 ? "er" : "e"} avec ${r.score} pts`) + liste(rangs));
   }
-  if (l.view === "classement") return page(msg(r.rang === 1 ? "🏆" : "📊", `${r.rang}${r.rang === 1 ? "er" : "e"} avec ${r.score} pts`));
+  if (l.view === "classement") return page(`<h2 class="titre-rangs">🏆 Classement</h2>` + liste(rangs));
   if (l.view !== "question" || l.status === "idle") return page(msg("👀", l.gameTitle || "Prépare-toi", "Ça arrive…"));
 
   if (l.status === "reveal") {
