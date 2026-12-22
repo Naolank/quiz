@@ -88,77 +88,14 @@ function dessinerQR() {
 function voilePodium() {
   let v = document.getElementById("podium");
   if (!S.live?.podium) return v?.remove();
-
-  const top = classement(S.joueurs, S.board).slice(0, 3);
-  const gagnant = top[0];
-  const sig = JSON.stringify([S.live.podium, top]);
-
+  const top = classement(S.joueurs, S.board).slice(0, 3), sig = JSON.stringify([S.live.podium, top]);
   if (v?.dataset.sig === sig) return;
   v?.remove();
-
-  v = document.createElement("div");
-  v.id = "podium";
-  v.className = "voile";
-  v.dataset.sig = sig;
-
-  const marche = i => !top[i]
-    ? "<div class='place'></div>"
-    : `<div class="place p${i + 1}">
-        <div class="nom">
-          ${["👑", "🥈", "🥉"][i]}<br>
-          ${avatar(top[i])}${esc(top[i].name)}
-          <small>${top[i].score} pts</small>
-        </div>
-        <div class="bloc">${top[i].rang}</div>
-      </div>`;
-
-  const confettis = Array.from({ length: 140 }, () =>
-    `<i style="left:${Math.random() * 100}%;background:hsl(${Math.random() * 360},95%,60%);animation-delay:${5.6 + Math.random() * 3}s;animation-duration:${2.5 + Math.random() * 2.5}s"></i>`
-  ).join("");
-
-  v.innerHTML = `
-    <h1 class="geant" style="font-size:5vw">🏆 FIN DE LA PARTIE 🏆</h1>
-
-    ${gagnant ? `
-      <div style="font-size:2vw;margin:1vh 0;color:#ffd700;font-weight:900">
-        🥇 GRAND GAGNANT
-      </div>
-      <div style="font-size:4vw;font-weight:900;color:#ffd700;text-shadow:0 0 20px #ffd700">
-        ${avatar(gagnant)} ${esc(gagnant.name)}
-      </div>
-      <div style="font-size:1.5vw;margin-bottom:2vh">
-        ${gagnant.score} points !
-      </div>
-    ` : `<h2 class="sous">Bravo à tous les participants !</h2>`}
-
-    <div class="podium">
-      ${marche(1)}${marche(0)}${marche(2)}
-    </div>
-
-    <a href="index.html" style="
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      gap:12px;
-      margin-top:3vh;
-      padding:16px 30px;
-      background:linear-gradient(135deg,#7654e8,#4c6fff);
-      color:white;
-      border-radius:15px;
-      font-size:1.5vw;
-      font-weight:900;
-      text-decoration:none;
-      box-shadow:0 5px 20px #7654e888;
-      position:relative;
-      z-index:20;
-      cursor:pointer;
-    ">
-      🏠 Retour au menu principal
-    </a>
-
-    <div class="confettis">${confettis}</div>
-  `;
-
+  v = document.createElement("div"); v.id = "podium"; v.className = "voile"; v.dataset.sig = sig;
+  const portrait = j => `<div class="portrait">${avatar(j) || `<span>${esc(Array.from(j.name || "?")[0].toUpperCase())}</span>`}</div>`;
+  const marche = i => !top[i] ? "<div class='place'></div>" : `<div class="place p${i + 1}"><div class="nom">${portrait(top[i])}<b class="medaille">${["👑", "🥈", "🥉"][i]}</b> ${esc(top[i].name)}<small>${top[i].score} pts</small></div><div class="bloc">${top[i].rang}</div></div>`;
+  const confettis = Array.from({ length: 140 }, () => `<i style="left:${Math.random() * 100}%;background:hsl(${Math.random() * 360},95%,60%);animation-delay:${5.6 + Math.random() * 3}s;animation-duration:${2.5 + Math.random() * 2.5}s"></i>`).join("");
+  v.innerHTML = `<h1 class="geant" style="font-size:6vw">Le podium</h1><div class="podium">${marche(1)}${marche(0)}${marche(2)}</div><div class="confettis">${confettis}</div>`;
   document.body.append(v);
 }
 
@@ -180,6 +117,7 @@ function dessiner() {
     else if (it) h = question(l, g, it);
     scene.innerHTML = h; chargerMedias();
   }
+  // Mises à jour sans reconstruire la page
   if (l.view === "lobby") {
     const inscrits = Object.values(S.joueurs);
     dessinerQR();
