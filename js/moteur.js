@@ -1,3 +1,4 @@
+
 // Logique de jeu, exécutée uniquement par les pages de l'organisateur.
 import { R, ecouter, lire, set, update, remove, runTransaction, maintenant } from "./commun.js";
 
@@ -72,9 +73,28 @@ export function etapes() {
 export async function allerA(n) {
   const t = etapes(); n = Math.max(0, Math.min(n, t.length - 1));
   const e = t[n], g = jeuDe(e.game);
-  await set(R("live"), { view: e.view, step: n, game: e.game || "", type: g?.type || "", gameTitle: g?.title || "",
-    qKey: e.qKey || "", num: e.qKey ? g.items.findIndex(i => i.id === e.qKey) + 1 : 0, total: g?.items?.length || 0,
-    status: "idle", phase: 1, phases: nbPhases(g?.type), rid: "", paused: false, deadline: 0, timerEnd: 0 });
+
+  await set(R("live"), {
+    view: e.view,
+    step: n,
+    game: e.game || "",
+    type: g?.type || "",
+    gameTitle: g?.title || "",
+    qKey: e.qKey || "",
+    num: e.qKey ? g.items.findIndex(i => i.id === e.qKey) + 1 : 0,
+    total: g?.items?.length || 0,
+    status: "idle",
+    phase: 1,
+    phases: nbPhases(g?.type),
+    rid: "",
+    paused: false,
+    deadline: 0,
+    timerEnd: 0,
+
+    // Active automatiquement le podium à la dernière étape.
+    podium: e.view === "fin" ? maintenant() : null,
+    overlay: null
+  });
 }
 
 export async function lancer(phase = S.live.phase) {
@@ -82,8 +102,9 @@ export async function lancer(phase = S.live.phase) {
   const fin = maintenant() + d;
   const n = { ...l, status: "open", phase, rid: `${l.qKey}_${phase}_${Date.now()}`, paused: false, remaining: 0,
     timerEnd: fin, deadline: g.type === "blind" ? 0 : fin, reveal: null, overlay: null, shown: false };
-  if (g.type === "quiz") { // Les téléphones ne reçoivent aucun texte : seulement les couleurs.
-    await remove(R(`board/awards/${l.qKey}`)); }
+  if (g.type === "quiz") {
+    await remove(R(`board/awards/${l.qKey}`));
+  }
   if (g.type === "blind") n.audio = { n: Date.now(), from: (it.start || 0) + (it.replay ? 0 : (phase - 1) * (g.duration || 20)) };
   await set(R("live"), n);
 }
@@ -92,13 +113,14 @@ export const rejouer = () => update(R("live/audio"), { n: Date.now() });
 
 export async function chrono(marche) {
   const l = S.live;
-  if (marche) { // relance un chrono complet
+  if (marche) {
     const fin = maintenant() + (jeuDe(l.game).duration || 20) * 1000;
     await update(R("live"), { status: "open", paused: false, timerEnd: fin, deadline: l.type === "blind" ? 0 : fin });
   } else {
     await update(R("live"), { timerEnd: maintenant(), paused: false, ...(l.type === "blind" ? {} : { status: "closed" }) });
   }
 }
+
 export const fermer = () => update(R("live"), { status: "closed", timerEnd: maintenant(), paused: false });
 
 export async function pause() {
@@ -173,7 +195,12 @@ async function tic() {
       if (v.rid !== l.rid || v.status !== "open") return;
       return { ...v, status: "closed" };
     });
-    if (r.committed && r.snapshot.val()?.rid === l.rid && l.type === "quiz") { S.live = r.snapshot.val(); await reveler(); }
+    if (r.committed && r.snapshot.val()?.rid === l.rid && l.type === "quiz") {
+      S.live = r.snapshot.val();
+      await reveler();
+    }
   } finally { occupe = false; }
 }
+
 export const podium = () => update(R("live"), { podium: S.live.podium ? null : maintenant(), overlay: null });
+
