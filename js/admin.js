@@ -26,9 +26,9 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
 const infos = () => $("#infos").innerHTML = `
   <span>Code : ${esc(S.code || "—")}</span>
   <span>👥 ${Object.keys(S.joueurs).length}</span>
-  <a class="btn petit" href="ecran.html" target="_blank" rel="noopener">
-    📺 Voir l'écran TV
-  </a>
+  <a class="btn petit bouton-tv" href="ecran.html" target="_blank">
+  📺 Voir l'écran TV ↗
+</a>
 `;
 
 const faire = f => async () => { try { await f(); } catch (e) { toast("Erreur : " + e.message); } };
