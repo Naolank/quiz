@@ -22,6 +22,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("actif", x === b));
   document.querySelectorAll("section").forEach(s => s.hidden = s.id !== b.dataset.o);
 });
+
 const infos = () => $("#infos").innerHTML = `
   <span>Code : ${esc(S.code || "—")}</span>
   <span>👥 ${Object.keys(S.joueurs).length}</span>
@@ -29,6 +30,7 @@ const infos = () => $("#infos").innerHTML = `
     📺 Voir l'écran TV
   </a>
 `;
+
 const faire = f => async () => { try { await f(); } catch (e) { toast("Erreur : " + e.message); } };
 
 // Fabrique des boutons puis branche leurs actions dans la zone.
